@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>The Obsidian Assembly</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Archivo:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#151415; --ink:#ece7df; --dim:#a39a8f; --faint:#5b554f;
+    --line:rgba(165,153,135,.35); --gold:rgba(198,178,148,1);
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  @media(hover:hover){*{cursor:none}}
+  body{
+    min-height:100vh;overflow-x:hidden;color:var(--ink);
+    font-family:'Cormorant Garamond',Georgia,serif;
+    background:radial-gradient(130% 120% at 50% -10%,#211e1f 0%,#151415 50%,#0c0b0c 100%);
+    -webkit-font-smoothing:antialiased;
+  }
+  .mono{font-family:'Archivo',sans-serif;letter-spacing:.24em;text-transform:uppercase;font-size:10px}
+
+  /* ── bg image (Ken Burns) ── */
+  #bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+  #bg img{position:absolute;top:50%;left:50%;min-width:118%;min-height:118%;
+    object-fit:cover;transform:translate(-50%,-50%) scale(1);
+    filter:grayscale(1) contrast(1.05) brightness(.42);
+    opacity:0;transition:opacity 2s ease}
+  #bg img.show{opacity:.5;animation:ken 26s ease-in-out infinite alternate}
+  @keyframes ken{
+    0%{transform:translate(-52%,-50%) scale(1.05)}
+    100%{transform:translate(-48%,-50%) scale(1.18)}}
+  #bgtint{position:fixed;inset:0;z-index:0;pointer-events:none;
+    background:radial-gradient(120% 120% at 50% -10%,rgba(21,20,21,.55) 0%,rgba(21,20,21,.82) 55%,rgba(12,11,12,.95) 100%)}
+
+  /* ── overlays ── */
+  #grain,#vig{position:fixed;inset:0;pointer-events:none}
+  #vig{z-index:1;box-shadow:inset 0 0 280px 60px rgba(0,0,0,.7)}
+  #grain{z-index:3;opacity:.08;mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    animation:drift 12s ease-in-out infinite}
+  @keyframes drift{0%{transform:translate(0,0)}50%{transform:translate(-1.5%,-1%)}100%{transform:translate(0,0)}}
+
+  /* ── custom cursor ── */
+  #cur{position:fixed;top:0;left:0;z-index:50;pointer-events:none;mix-blend-mode:difference}
+  #ring{width:34px;height:34px;border:1px solid #fff;border-radius:50%;
+    transform:translate(-50%,-50%);transition:width .35s,height .35s,background .35s,border-color .35s}
+  #ring.big{width:96px;height:96px;background:#fff;border-color:#fff}
+  #ringtxt{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+    font-family:'Archivo',sans-serif;font-size:8px;letter-spacing:.2em;text-transform:uppercase;
+    color:#000;opacity:0;transition:opacity .3s;white-space:nowrap}
+  #ring.big #ringtxt{opacity:1}
+  #dot{position:fixed;top:0;left:0;width:4px;height:4px;background:#fff;border-radius:50%;
+    transform:translate(-50%,-50%);z-index:50;pointer-events:none;mix-blend-mode:difference}
+
+  /* ── layout ── */
+  .wrap{position:relative;z-index:2;display:flex;flex-direction:column;min-height:100vh;padding:0 28px}
+  @media(min-width:768px){.wrap{padding:0 48px}}
+  header,footer{display:flex;align-items:center;justify-content:space-between}
+  header{padding:24px 0}
+  footer{padding:0 0 24px}
+  .dim{color:var(--dim)}.faint{color:var(--faint)}
+
+  /* magnetic wrapper */
+  .mag{display:inline-block;will-change:transform}
+  .menu{background:none;border:none;color:var(--ink);font-family:'Archivo',sans-serif;
+    letter-spacing:.24em;text-transform:uppercase;font-size:10px}
+
+  main{flex:1;display:flex;flex-direction:column;justify-content:center}
+  .par{will-change:transform}
+  .tag{margin-bottom:28px;color:var(--faint);overflow:hidden}
+  .tag span{display:inline-block}
+
+  h1{font-weight:300;line-height:.8;letter-spacing:-.02em;font-size:clamp(3.2rem,13.5vw,12.5rem)}
+  .line{display:block;overflow:hidden}
+  .line.indent{padding-left:6vw}
+  /* per-character reveal */
+  .ch{display:inline-block;transform:translateY(110%) rotate(6deg);opacity:0;
+    transition:transform 1.1s cubic-bezier(.16,1,.3,1),opacity 1.1s,filter .5s,color .5s}
+  body.in .ch{transform:translateY(0) rotate(0);opacity:1}
+  .ch.it{font-style:italic;color:var(--dim)}
+  .line.indent .ch{color:var(--dim)}
+  /* hover: lift + gold, neighbours spread (wave) */
+  h1 .ch{transition:transform 1.1s cubic-bezier(.16,1,.3,1),opacity 1.1s,
+          color .4s ease,letter-spacing .4s ease}
+  h1 .ch:hover{color:var(--gold);letter-spacing:.04em;transform:translateY(-9px) scale(1.06)!important}
+  h1 .ch.near{transform:translateY(-4px)!important;color:#cabfa8}
+
+  .row{margin-top:52px;display:flex;flex-direction:column;align-items:flex-start;gap:30px}
+  @media(min-width:768px){.row{flex-direction:row;align-items:flex-end;justify-content:space-between}}
+  .lede{max-width:24rem;font-weight:300;font-size:1.15rem;line-height:1.32;color:var(--dim)}
+
+  .cta{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:999px;
+    padding:17px 34px;background:none;color:var(--ink);font-family:'Archivo',sans-serif;
+    letter-spacing:.24em;text-transform:uppercase;font-size:10px}
+  .cta .lbl{position:relative;z-index:2;display:block;transition:transform .5s cubic-bezier(.16,1,.3,1)}
+  .cta .fill{position:absolute;left:50%;top:50%;width:0;height:0;background:var(--ink);border-radius:50%;
+    transform:translate(-50%,-50%);transition:width .6s cubic-bezier(.16,1,.3,1),height .6s cubic-bezier(.16,1,.3,1)}
+  .cta .lbl2{position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;
+    color:#151415;opacity:0;transition:opacity .4s;letter-spacing:.24em}
+  .cta:hover .fill{width:240%;height:600%}
+  .cta:hover .lbl{transform:translateY(-130%)}
+  .cta:hover .lbl2{opacity:1}
+
+  /* footer marquee + counter */
+  .mq{overflow:hidden;max-width:40%}
+  .mq-track{display:inline-flex;white-space:nowrap;animation:mq 18s linear infinite}
+  .mq-track span{padding-right:48px;color:var(--faint)}
+  @keyframes mq{to{transform:translateX(-50%)}}
+  .count{display:inline-block;min-width:1ch}
+  .scroll{display:flex;align-items:center;gap:10px;color:var(--faint)}
+  .scroll .arr{display:inline-block;animation:bob 2s ease-in-out infinite}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}
+
+  /* generic reveal for non-h1 */
+  .rv{opacity:0;transform:translateY(20px);transition:opacity 1.3s cubic-bezier(.16,1,.3,1),transform 1.3s cubic-bezier(.16,1,.3,1)}
+  body.in .rv{opacity:1;transform:translateY(0)}
+
+  /* ── MENU OVERLAY ── */
+  #overlay{position:fixed;inset:0;z-index:40;
+    background:radial-gradient(130% 120% at 80% 0%,#1d1a1b 0%,#121011 55%,#0a090a 100%);
+    clip-path:inset(0 0 100% 0);
+    transition:clip-path 1s cubic-bezier(.76,0,.24,1);
+    display:flex;flex-direction:column;padding:28px;visibility:hidden}
+  @media(min-width:768px){#overlay{padding:48px}}
+  body.menu-open #overlay{clip-path:inset(0 0 0 0);visibility:visible}
+
+  /* overlay grain reuse */
+  #overlay .ovtop{display:flex;align-items:center;justify-content:space-between}
+  #overlay .ovtop .mono{color:var(--dim)}
+
+  .nav{flex:1;display:flex;align-items:center}
+  .nav ul{list-style:none}
+  .nav li{overflow:hidden}
+  .nav a{position:relative;display:flex;align-items:baseline;gap:22px;
+    font-family:'Cormorant Garamond',serif;font-weight:300;
+    font-size:clamp(2.6rem,9vw,7rem);line-height:1.04;letter-spacing:-.02em;
+    color:var(--ink);text-decoration:none;
+    transform:translateY(110%);transition:transform .9s cubic-bezier(.16,1,.3,1)}
+  body.menu-open .nav a{transform:translateY(0)}
+  .nav li:nth-child(1) a{transition-delay:.18s}
+  .nav li:nth-child(2) a{transition-delay:.26s}
+  .nav li:nth-child(3) a{transition-delay:.34s}
+  .nav li:nth-child(4) a{transition-delay:.42s}
+  .nav a .idx{font-family:'Archivo',sans-serif;font-size:11px;letter-spacing:.2em;
+    color:var(--faint);transform:translateY(-1.2em);transition:color .4s}
+  .nav a .lab{display:inline-block;transition:transform .5s cubic-bezier(.16,1,.3,1),color .4s}
+  .nav a:hover .lab{transform:translateX(28px);color:var(--gold)}
+  .nav a:hover .idx{color:var(--gold)}
+  /* thin line that grows on hover */
+  .nav a::after{content:"";position:absolute;left:0;bottom:6px;height:1px;width:0;
+    background:var(--gold);transition:width .5s cubic-bezier(.16,1,.3,1)}
+  .nav a:hover::after{width:100%}
+
+  .ovbottom{display:flex;flex-wrap:wrap;gap:32px;justify-content:space-between;align-items:flex-end;
+    opacity:0;transform:translateY(16px);transition:opacity .8s ease .5s,transform .8s ease .5s}
+  body.menu-open .ovbottom{opacity:1;transform:translateY(0)}
+  .ovbottom .col{max-width:22rem}
+  .ovbottom .col p{font-size:1.05rem;font-weight:300;line-height:1.4;color:var(--dim)}
+  .ovbottom .col .mono{display:block;margin-bottom:10px;color:var(--faint)}
+  .ovbottom a{color:var(--dim);text-decoration:none;border-bottom:1px solid var(--line);transition:color .3s}
+  .ovbottom a:hover{color:var(--ink)}
+</style>
+</head>
+<body>
+  <div id="bg"><img id="bgimg" alt="" /></div><div id="bgtint"></div>
+  <div id="vig"></div><div id="grain"></div>
+  <div id="cur"><div id="ring"><span id="ringtxt">Enter</span></div></div>
+  <div id="dot"></div>
+
+  <div class="wrap">
+    <header>
+      <span class="mono dim rv" style="transition-delay:.2s">The&nbsp;Obsidian&nbsp;Assembly</span>
+      <span class="mono dim rv" style="transition-delay:.32s">Coordinates&nbsp;Withheld</span>
+      <span class="mag" data-mag="0.4"><button class="menu rv" id="openBtn" style="transition-delay:.44s" data-cursor>Menu /</button></span>
+    </header>
+
+    <main>
+      <p class="mono tag par" data-depth="6"><span class="rv" style="transition-delay:.56s">A&nbsp;Private&nbsp;Assembly&nbsp;for&nbsp;Makers</span></p>
+      <h1 class="par" data-depth="16">
+        <span class="line" data-word="Nothing"></span>
+        <span class="line" data-word="Shown" data-it="1"></span>
+        <span class="line indent" data-word="First."></span>
+      </h1>
+
+      <div class="row">
+        <p class="lede par rv" data-depth="9" style="transition-delay:1s">
+          Not everything is visible. Access is considered, not assumed —
+          commitment precedes entry.
+        </p>
+        <span class="mag rv" data-mag="0.5" style="transition-delay:1.12s">
+          <button class="cta" data-cursor data-enter>
+            <span class="lbl">Seek&nbsp;Admission</span>
+            <span class="fill"></span>
+            <span class="lbl2">Seek&nbsp;Admission</span>
+          </button>
+        </span>
+      </div>
+    </main>
+
+    <footer>
+      <div class="mq mono rv" style="transition-delay:1.24s">
+        <span class="mq-track">
+          <span>7 in operation</span><span>·</span><span>coordinates withheld</span><span>·</span><span>commitment precedes entry</span><span>·</span>
+          <span>7 in operation</span><span>·</span><span>coordinates withheld</span><span>·</span><span>commitment precedes entry</span><span>·</span>
+        </span>
+      </div>
+      <button class="menu scroll rv" style="transition-delay:1.24s" data-cursor>
+        <span class="count" id="count">0</span>&nbsp;in&nbsp;operation
+        <span class="arr">↓</span>
+      </button>
+    </footer>
+  </div><!-- /wrap -->
+
+  <!-- ── MENU OVERLAY ── -->
+  <div id="overlay">
+    <div class="ovtop">
+      <span class="mono">The&nbsp;Obsidian&nbsp;Assembly</span>
+      <button class="menu" id="closeBtn" data-cursor>Close /</button>
+    </div>
+
+    <nav class="nav">
+      <ul>
+        <li><a href="#" data-cursor><span class="idx">01</span><span class="lab">Places</span></a></li>
+        <li><a href="#" data-cursor><span class="idx">02</span><span class="lab">Objects</span></a></li>
+        <li><a href="#" data-cursor><span class="idx">03</span><span class="lab">People</span></a></li>
+        <li><a href="#" data-cursor><span class="idx">04</span><span class="lab">About</span></a></li>
+      </ul>
+    </nav>
+
+    <div class="ovbottom">
+      <div class="col">
+        <span class="mono">Admission</span>
+        <p>Access is considered, not assumed. <a href="#" data-cursor>Seek admission →</a></p>
+      </div>
+      <div class="col">
+        <span class="mono">Status</span>
+        <p>7 places in operation · coordinates withheld</p>
+      </div>
+      <div class="col">
+        <span class="mono">No Social Media</span>
+        <p>Independent practice operating across locations.</p>
+      </div>
+    </div>
+  </div>
+
+<script>
+  /* ---------- random background image (grayscale, Ken Burns) ---------- */
+  const seed=Math.floor(Math.random()*1000);
+  const imgURL=`https://picsum.photos/seed/${seed}/1600/1000`;
+  const bgimg=document.getElementById('bgimg');
+  bgimg.onload=()=>bgimg.classList.add('show');
+  bgimg.src=imgURL;
+
+  /* ---------- per-character hero build ---------- */
+  document.querySelectorAll('.line').forEach((line, li)=>{
+    const word = line.dataset.word, it = line.dataset.it;
+    [...word].forEach((c,i)=>{
+      const s=document.createElement('span');
+      s.className='ch'+(it?' it':'');
+      s.textContent=c;
+      s.style.transitionDelay=(0.6 + li*0.12 + i*0.04)+'s';
+      line.appendChild(s);
+    });
+  });
+
+  /* ---------- hero: neighbouring chars spread from hovered one ---------- */
+  document.querySelectorAll('h1 .line').forEach(line=>{
+    const chars=[...line.querySelectorAll('.ch')];
+    chars.forEach((c,i)=>{
+      c.addEventListener('mouseenter',()=>{
+        if(chars[i-1])chars[i-1].classList.add('near');
+        if(chars[i+1])chars[i+1].classList.add('near');
+      });
+      c.addEventListener('mouseleave',()=>{
+        if(chars[i-1])chars[i-1].classList.remove('near');
+        if(chars[i+1])chars[i+1].classList.remove('near');
+      });
+    });
+  });
+
+  /* ---------- reveal trigger ---------- */
+  requestAnimationFrame(()=>setTimeout(()=>document.body.classList.add('in'),60));
+
+  /* ---------- counter 0→7 ---------- */
+  setTimeout(()=>{let n=0;const el=document.getElementById('count');
+    const t=setInterval(()=>{n++;el.textContent=n;if(n>=7)clearInterval(t)},140);},1400);
+
+  /* ---------- parallax + custom cursor ---------- */
+  const ring=document.getElementById('ring'), dot=document.getElementById('dot');
+  let mx=innerWidth/2,my=innerHeight/2, rx=mx,ry=my;
+  const pars=[...document.querySelectorAll('.par')];
+
+  addEventListener('mousemove',e=>{
+    mx=e.clientX;my=e.clientY;
+    dot.style.transform=`translate(${mx}px,${my}px) translate(-50%,-50%)`;
+    // layered parallax
+    const dx=(mx/innerWidth-.5), dy=(my/innerHeight-.5);
+    pars.forEach(p=>{const d=+p.dataset.depth;p.style.transform=`translate(${-dx*d}px,${-dy*d}px)`});
+  });
+  // ring follows with lag
+  (function loop(){rx+=(mx-rx)*.18;ry+=(my-ry)*.18;
+    ring.style.transform=`translate(${rx}px,${ry}px) translate(-50%,-50%)`;
+    requestAnimationFrame(loop)})();
+
+  /* ---------- cursor states ---------- */
+  document.querySelectorAll('[data-cursor]').forEach(el=>{
+    el.addEventListener('mouseenter',()=>{ring.classList.add('big');
+      document.getElementById('ringtxt').textContent=el.dataset.enter?'Enter':'View';});
+    el.addEventListener('mouseleave',()=>ring.classList.remove('big'));
+  });
+
+  /* ---------- magnetic elements ---------- */
+  document.querySelectorAll('.mag').forEach(m=>{
+    const k=+m.dataset.mag, inner=m.firstElementChild;
+    m.addEventListener('mousemove',e=>{
+      const r=m.getBoundingClientRect();
+      const x=(e.clientX-r.left-r.width/2)*k, y=(e.clientY-r.top-r.height/2)*k;
+      inner.style.transform=`translate(${x}px,${y}px)`;
+      inner.style.transition='transform .15s ease-out';
+    });
+    m.addEventListener('mouseleave',()=>{
+      inner.style.transform='translate(0,0)';
+      inner.style.transition='transform .5s cubic-bezier(.16,1,.3,1)';
+    });
+  });
+
+  /* ---------- menu open / close ---------- */
+  const openBtn=document.getElementById('openBtn');
+  const closeBtn=document.getElementById('closeBtn');
+  const openMenu=()=>document.body.classList.add('menu-open');
+  const closeMenu=()=>document.body.classList.remove('menu-open');
+  openBtn.addEventListener('click',openMenu);
+  closeBtn.addEventListener('click',closeMenu);
+  addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
+</script>
+</body>
+</html>
